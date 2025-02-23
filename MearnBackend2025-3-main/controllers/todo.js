@@ -11,16 +11,24 @@ const getAllTodos = async (_req, res) => {
 }
 
 
-const saveTodo = async (req, res) => {
-  var title = req.body.title
-  try {
+async function saveTodo(req, res) {
+  if (!req.id) {
+      return res.status(401).json({ message: "Unauthorized user" });
+  }
 
-    var newTodo = await todosModel.create({ title: title, userId: req.id })
-    res.status(201).json({ data: newTodo })
-  } catch (err) {
-    res.status(500).json({ message: err.message })
+  if (!req.body.title) {
+      return res.status(400).json({ message: "Title is required" });
+  }
+
+  try {
+      const todo = new Todo({ title: req.body.title, user: req.id });
+      await todo.save();
+      res.status(201).json({ data: todo });
+  } catch (error) {
+      res.status(500).json({ message: "Server error", error });
   }
 }
+
 
 
 

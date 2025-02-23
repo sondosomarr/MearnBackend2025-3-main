@@ -1,22 +1,26 @@
-const jwt=require('jsonwebtoken')
- var {promisify} =require('util')
+const jwt = require('jsonwebtoken');
+const { promisify } = require('util');
 
-//authentication
+// Authentication Middleware
 async function auth(req, res, next) {
-    if (!req.headers.authorization) {
-        return res.status(401).json({ message: 'you have not access , please login first' })
+    if (!req.headers.authorization || !req.headers.authorization.startsWith('Bearer ')) {
+        return res.status(401).json({ message: 'you have not access, please login first' });
     }
 
-    try{
-        var decoded = await promisify(jwt.verify)(req.headers.authorization,process.env.SECRET)
-        req.id=decoded.id
-    
-    }catch(err){
+    try {
+        
+        const token = req.headers.authorization.split(' ')[1];
 
-       return res.status(401).json({message:'you are not authenticated'})
+        
+        const decoded = await promisify(jwt.verify)(token, process.env.SECRET);
+
+        
+        req.id = decoded.id;
+
+        next();
+    } catch (err) {
+        return res.status(401).json({ message: 'you are not authenticated' });
     }
- 
-    next()
 }
 
-module.exports = auth
+module.exports = auth;

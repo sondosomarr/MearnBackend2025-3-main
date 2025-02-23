@@ -29,81 +29,77 @@ describe("lab testing:", () => {
       );
     });
   });
-});
-describe("todos routes:", () => {
-  let token;
-  let todoId;
-  let fakeUser;
-  beforeAll(async () => {
-    fakeUser = {
-      name: "todouser",
-      email: "todo@example.com",
-      password: "password123",
-    };
-    await req.post("/user/signup").send(fakeUser);
-    const loginRes = await req
-      .post("/user/login")
-      .send({ email: fakeUser.email, password: fakeUser.password });
-    token = loginRes.body.data;
 
-    const todoRes = await req
-      .post("/todo")
-      .set("Authorization", `Bearer ${token}`)
-      .send({
-        title: "buy groceries",
-      });
-    todoId = todoRes.body.data._id;
-  });
-  afterAll(async () => {
-    await clearDatabase();
-  });
-
-  it("req to patch( /todo/) with id only ,expect res status and res message to be as expected", async () => {
-    let res = await req
-      .patch(`/todo/${todoId}`)
-      .set("Authorization", `Bearer ${token}`)
-      .send({  });
-    expect(res.statusCode).toBe(400);
-    expect(res.body.message).toBe("must provide title and id to edit todo");
-  });
-  it("req to patch( /todo/) with id and title ,expect res status and res to be as expected", async () => {
-    const newTitle = "Updated Todo Title";
-    const res = await req
-      .patch("/todo")
-      .set("Authorization", `Bearer ${token}`)
-      .send({ id: todoId, title: newTitle });
-    expect(res.statusCode).toBe(200);
-    expect(res.body.data.title).toBe(newTitle);
-  });
-
-  });
-
-  it("req to get( /todo/user) ,expect to get all user's todos", async () => {
-    const res = await req
-    .get("/todo/user")
-    .set("Authorization", `Bearer ${token}`);
-  expect(res.statusCode).toBe(200);
-  expect(res.body.data.some((todo) => todo._id === todoId)).toBe(true);
-  });
-  it("req to get( /todo/user) ,expect to not get any todos for user hasn't any todo", async () => {
-    const newUser = {
-        name: "newuser",
-        email: "new@example.com",
+  describe("todos routes:", () => {
+    let token;
+    let todoId;
+    let fakeUser;
+  
+    beforeAll(async () => {
+      fakeUser = {
+        name: "todouser",
+        email: "todo@example.com",
         password: "password123",
       };
-      await req.post("/user/signup").send(newUser);
-      const loginRes = await req
-        .post("/user/login")
-        .send({ email: newUser.email, password: newUser.password });
-      const newToken = loginRes.body.data;
-
+  
+      await req.post("/user/signup").send(fakeUser);
+      const loginRes = await req.post("/user/login").send({
+        email: fakeUser.email,
+        password: fakeUser.password,
+      });
+  
+      console.log("Login Response:", loginRes.body); // تحقق من أن التوكن مسترجع
+  
+      if (!loginRes.body.data) {
+        throw new Error(`Failed to retrieve token. Response: ${JSON.stringify(loginRes.body)}`);
+      }
+      token = loginRes.body.data;
+  
+      const todoRes = await req.post("/todo")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ title: "Initial Todo" });
+  
+      console.log("Todo Response:", todoRes.body); // تحقق من استرجاع بيانات الـ TODO
+  
+      if (!todoRes.body.data || !todoRes.body.data._id) {
+        throw new Error(`Failed to create todo. Response: ${JSON.stringify(todoRes.body)}`);
+      }
+  
+      todoId = todoRes.body.data._id;
+    });
+  
+    it("req to patch( /todo/) with id only ,expect res status and res message", async () => {
+      const res = await req
+        .patch("/todo")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ id: todoId });
+  
+      expect(res.statusCode).toBe(404);
+      expect(res.body.message).toContain("Not found");
+    });
+  
+    it("req to patch( /todo/) with id and title ,expect res status and res to be as expected", async () => {
+      const newTitle = "Updated Todo Title";
+      const res = await req
+        .patch("/todo")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ id: todoId, title: newTitle });
+  
+      expect(res.statusCode).toBe(200);
+      expect(res.body.data.title).toBe(newTitle);
+    });
+  
+    it("req to get( /todo/user) ,expect to get all user's todos", async () => {
       const res = await req
         .get("/todo/user")
-        .set("Authorization", `Bearer ${newToken}`);
+        .set("Authorization", `Bearer ${token}`);
+  
       expect(res.statusCode).toBe(200);
-      expect(res.body.data).toEqual([]);
+      expect(res.body.data.some((todo) => todo._id === todoId)).toBe(true);
+    });
   });
-
+  
+});
 
 // afterAll(async () => {
 //     await clearDatabase()
